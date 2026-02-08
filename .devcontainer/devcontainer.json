@@ -1,0 +1,21 @@
+{
+  "name": "Conda DevContainer",
+  "image": "mcr.microsoft.com/devcontainers/anaconda:3",
+  "$postCreateCommand_comment": "/opt/shared/ 以下を vscode で読み書きできるようにする",
+  "postCreateCommand": "bash -lc 'conda update -n base -c defaults conda -y && sudo mkdir -p /opt/shared /opt/conda/envs && sudo chown -R vscode:vscode /opt/shared /opt/conda/envs'",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "python.defaultInterpreterPath": "/opt/conda/bin/python"
+      },
+      "extensions": [
+        "ms-python.python",
+        "ms-toolsai.jupyter"
+      ]
+    }
+  },
+  "mounts": [
+    "source=conda_envs_personal,target=/opt/conda/envs,type=volume",
+    "source=anaconda_shared,target=/opt/shared,type=volume"
+  ]
+}
