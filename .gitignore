@@ -1,0 +1,5 @@
+# python 関係
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
