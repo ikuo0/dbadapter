@@ -252,7 +252,8 @@ def test_scan():
     ]
     dynamodb_adapter.DynamoDBAdapter.put_item_list(session, end_point, table_schema, item_list)
     # Scan table
-    scanned_items = dynamodb_adapter.DynamoDBAdapter.scan(session, end_point, table_schema)
+    page_result = dynamodb_adapter.DynamoDBAdapter.scan(session, end_point, table_schema)
+    scanned_items = page_result.items
     assert len(scanned_items) == len(item_list)
     for item in scanned_items:
         print("#" * 100)
@@ -293,7 +294,8 @@ def test_scan_and_condition():
     # Scan table with condition (age >= 30)
     from boto3.dynamodb.conditions import Attr
     condition = Attr('age').gte(30)
-    scanned_items = dynamodb_adapter.DynamoDBAdapter.scan(session, end_point, table_schema, filter_expression=condition)
+    page_result = dynamodb_adapter.DynamoDBAdapter.scan(session, end_point, table_schema, filter_expression=condition)
+    scanned_items = page_result.items
     assert len(scanned_items) == 2
     for item in scanned_items:
         print("#" * 100)
@@ -334,7 +336,8 @@ def test_query():
     # Query items for pk_id = "user1"
     from boto3.dynamodb.conditions import Key
     key_condition = Key('pk_id').eq("user1")
-    queried_items = dynamodb_adapter.DynamoDBAdapter.query(session, end_point, table_schema, key_condition_expression=key_condition)
+    page_result = dynamodb_adapter.DynamoDBAdapter.query(session, end_point, table_schema, key_condition_expression=key_condition)
+    queried_items = page_result.items
     assert len(queried_items) == 2
     for item in queried_items:
         print("#" * 100)

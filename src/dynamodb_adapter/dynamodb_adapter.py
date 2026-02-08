@@ -79,6 +79,11 @@ class DynamoDBTableSchema:
 class DataclassInstance(Protocol):
     __dataclass_fields__: ClassVar[dict[str, Any]]
 
+@dataclass
+class DynamoDBPageResult:
+    items: list[Dict[str, Any]]
+    next_token: Optional[Any] = None
+
 class DynamoDBAdapter:
     @staticmethod
     def get_session(
@@ -129,6 +134,16 @@ class DynamoDBAdapter:
         client = DynamoDBAdapter.get_client(session, end_point)
         response = client.delete_table(TableName=table_schema.table_name)
         return response
+
+    @staticmethod
+    def table_list(session: boto3.Session, end_point: AWSResourceEndPoint) -> list[str]:
+        client = DynamoDBAdapter.get_client(session, end_point)
+        paginator = client.get_paginator('list_tables')
+        table_names: list[str] = []
+        for page in paginator.paginate():
+            names = page.get('TableNames', [])
+            table_names.extend(names)
+        return table_names
 
     @staticmethod
     def is_item_object(item: Any) -> bool:
@@ -205,7 +220,25 @@ class DynamoDBAdapter:
         return response.get('Item', None)
 
     @staticmethod
-    def scan(session: boto3.Session, end_point: AWSResourceEndPoint, table_schema: DynamoDBTableSchema, filter_expression: Any = None, limit: int | None = None) -> list[Dict[str, Any]]:
+    def delete_item(session: boto3.Session, end_point: AWSResourceEndPoint, table_schema: DynamoDBTableSchema, key_dict: Dict[str, Any]):
+        key = {k: DynamoDBAdapter._to_ddb_compatible(v) for k, v in key_dict.items()}
+
+        resource = DynamoDBAdapter.get_resource(session, end_point)
+        table = resource.Table(table_schema.table_name)
+        response = table.delete_item(
+            Key=key
+        )
+        return response
+
+    @staticmethod
+    def scan(
+            session: boto3.Session,
+            end_point: AWSResourceEndPoint,
+            table_schema: DynamoDBTableSchema,
+            filter_expression: Any = None,
+            limit: int | None = None,
+            next_token: Any = None
+        ) -> DynamoDBPageResult:
         resource = DynamoDBAdapter.get_resource(session, end_point)
         table = resource.Table(table_schema.table_name)
 
@@ -214,7 +247,7 @@ class DynamoDBAdapter:
             scan_kwargs['FilterExpression'] = filter_expression
 
         done = False
-        start_key = None
+        start_key = next_token
         items: list[Dict[str, Any]] = []
 
         counter = 0
@@ -231,10 +264,18 @@ class DynamoDBAdapter:
                 if counter >= limit:
                     break
 
-        return items
+        return DynamoDBPageResult(items=items, next_token=start_key)
 
     @staticmethod
-    def query(session: boto3.Session, end_point: AWSResourceEndPoint, table_schema: DynamoDBTableSchema, key_condition_expression: Any, filter_expression: Any = None, limit: int | None = None) -> list[Dict[str, Any]]:
+    def query(
+            session: boto3.Session,
+            end_point: AWSResourceEndPoint,
+            table_schema: DynamoDBTableSchema,
+            key_condition_expression: Any,
+            filter_expression: Any = None,
+            limit: int | None = None,
+            next_token: Any = None
+        ) -> DynamoDBPageResult:
         resource = DynamoDBAdapter.get_resource(session, end_point)
         table = resource.Table(table_schema.table_name)
 
@@ -245,7 +286,7 @@ class DynamoDBAdapter:
             query_kwargs['FilterExpression'] = filter_expression
 
         done = False
-        start_key = None
+        start_key = next_token
         items: list[Dict[str, Any]] = []
 
         counter = 0
@@ -262,4 +303,4 @@ class DynamoDBAdapter:
                 if counter >= limit:
                     break
 
-        return items
+        return DynamoDBPageResult(items=items, next_token=start_key)
