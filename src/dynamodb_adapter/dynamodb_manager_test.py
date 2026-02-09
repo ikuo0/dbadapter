@@ -159,13 +159,17 @@ def test_put_get_delete_item_with_sk():
     )
     ddb_manager = get_dynamodb_manager(credential, endpoint, UserDataEx)
     user_data_ex_manager = create_user_data_ex_manager(ddb_manager)
+
     # Clean up existing tables
     delete_all_tables(ddb_manager)
+
     # Create table
     user_data_ex_manager.ensure_table()
+
     # Put item
     user_ex = generate_user_data_ex("user001", 1625079600, "Taro Yamada", "taro@example.com", "123-456-7890")
     user_data_ex_manager.put_item(user_ex)
+
     # Get item
     key_dict = {"id": "user001", "unixtime": 1625079600}
     retrieved_item = user_data_ex_manager.get_item(key_dict)
@@ -173,9 +177,11 @@ def test_put_get_delete_item_with_sk():
     assert retrieved_item["name"] == "Taro Yamada"
     assert retrieved_item["email"] == "taro@example.com"
     assert retrieved_item["phone1"] == "123-456-7890"
+
     # Delete item
     user_data_ex_manager.delete_item(key_dict)
     deleted_item = user_data_ex_manager.get_item(key_dict)
     assert deleted_item is None
+
     # Clean up
     user_data_ex_manager.delete_if_exists_table()
