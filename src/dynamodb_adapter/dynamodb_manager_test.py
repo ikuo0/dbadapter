@@ -36,6 +36,7 @@ Schemas = {
     )
 }
 
+
 def get_dynamodb_manager(credential: AWSCredential, endpoint: AWSResourceEndPoint, data_class: type) -> DynamoDBManager:
     return DynamoDBManager(credential, endpoint)
 
@@ -63,16 +64,13 @@ def generate_user_data_ex(id: str, unixtime: int, name: str, email: str, phone1:
     )
 
 def delete_all_tables(ddb_manager: DynamoDBManager):
-    table_list = ddb_manager.table_list()
-    for table_name in table_list:
-        table_schema = DynamoDBTableSchema(
-            table_name=table_name,
-            pk=DynamoDBKeySchema(name="id", key_type=DynamoDBKeyType.HASH, value_type="S") # ダミー
-        )
+    for class_type in Schemas:
+        table_schema = Schemas[class_type]
         table_manager = ddb_manager.manager(table_schema)
-        table_manager.delete_table()
+        table_manager.delete_if_exists_table()
 
 """
+テーブル作成と削除のテスト
 export PYTHONPATH=/workspaces/pj0020_ddb_adapter
 pytest -s -vv src/dynamodb_adapter/dynamodb_manager_test.py::test_create_and_delete_table
 """
@@ -103,5 +101,81 @@ def test_create_and_delete_table():
     assert "UserDataEx" in table_list
 
     # Delete tables
-    user_data_manager.delete_table()
-    user_data_ex_manager.delete_table()
+    user_data_manager.delete_if_exists_table()
+    user_data_ex_manager.delete_if_exists_table()
+
+"""
+データを１つ登録して取得、削除のテスト
+export PYTHONPATH=/workspaces/pj0020_ddb_adapter
+pytest -s -vv src/dynamodb_adapter/dynamodb_manager_test.py::test_put_get_delete_item
+"""
+def test_put_get_delete_item():
+    credential = AWSCredential(
+        aws_profile=None,
+        aws_secret_access_key="dummySecretAccessKey",
+        aws_access_key_id="dummyAccessKeyId",
+    )
+    endpoint = AWSResourceEndPoint(
+        region_name="us-west-2",
+        endpoint_url=LOCAL_ENDPOINT
+    )
+    ddb_manager = get_dynamodb_manager(credential, endpoint, UserData)
+    user_data_manager = create_user_data_manager(ddb_manager)
+    # Clean up existing tables
+    delete_all_tables(ddb_manager)
+    # Create table
+    user_data_manager.ensure_table()
+    # Put item
+    user = generate_user_data("user001", "Taro Yamada", "taro@example.com", "123-456-7890")
+    user_data_manager.put_item(user)
+    # Get item
+    key_dict = {"id": "user001"}
+    retrieved_item = user_data_manager.get_item(key_dict)
+    assert retrieved_item is not None
+    assert retrieved_item["name"] == "Taro Yamada"
+    assert retrieved_item["email"] == "taro@example.com"
+    assert retrieved_item["phone1"] == "123-456-7890"
+    # Delete item
+    user_data_manager.delete_item(key_dict)
+    deleted_item = user_data_manager.get_item(key_dict)
+    assert deleted_item is None
+    # Clean up
+    user_data_manager.delete_if_exists_table()
+
+"""
+データを１つ登録して取得、削除のテスト、PK, SK 有り版
+export PYTHONPATH=/workspaces/pj0020_ddb_adapter
+pytest -s -vv src/dynamodb_adapter/dynamodb_manager_test.py::test_put_get_delete_item_with_sk
+"""
+def test_put_get_delete_item_with_sk():
+    credential = AWSCredential(
+        aws_profile=None,
+        aws_secret_access_key="dummySecretAccessKey",
+        aws_access_key_id="dummyAccessKeyId",
+    )
+    endpoint = AWSResourceEndPoint(
+        region_name="us-west-2",
+        endpoint_url=LOCAL_ENDPOINT
+    )
+    ddb_manager = get_dynamodb_manager(credential, endpoint, UserDataEx)
+    user_data_ex_manager = create_user_data_ex_manager(ddb_manager)
+    # Clean up existing tables
+    delete_all_tables(ddb_manager)
+    # Create table
+    user_data_ex_manager.ensure_table()
+    # Put item
+    user_ex = generate_user_data_ex("user001", 1625079600, "Taro Yamada", "taro@example.com", "123-456-7890")
+    user_data_ex_manager.put_item(user_ex)
+    # Get item
+    key_dict = {"id": "user001", "unixtime": 1625079600}
+    retrieved_item = user_data_ex_manager.get_item(key_dict)
+    assert retrieved_item is not None
+    assert retrieved_item["name"] == "Taro Yamada"
+    assert retrieved_item["email"] == "taro@example.com"
+    assert retrieved_item["phone1"] == "123-456-7890"
+    # Delete item
+    user_data_ex_manager.delete_item(key_dict)
+    deleted_item = user_data_ex_manager.get_item(key_dict)
+    assert deleted_item is None
+    # Clean up
+    user_data_ex_manager.delete_if_exists_table()

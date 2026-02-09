@@ -130,6 +130,15 @@ class DynamoDBAdapter:
         return response
 
     @staticmethod
+    def exists_table(session: boto3.Session, end_point: AWSResourceEndPoint, table_name: str) -> bool:
+        client = DynamoDBAdapter.get_client(session, end_point)
+        try:
+            client.describe_table(TableName=table_name)
+            return True
+        except client.exceptions.ResourceNotFoundException:
+            return False
+
+    @staticmethod
     def delete_table(session: boto3.Session, end_point: AWSResourceEndPoint, table_schema: DynamoDBTableSchema):
         client = DynamoDBAdapter.get_client(session, end_point)
         response = client.delete_table(TableName=table_schema.table_name)

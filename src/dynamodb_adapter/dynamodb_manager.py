@@ -26,8 +26,19 @@ class DynamoDBTableManager:
     def create_table(self):
         return DynamoDBAdapter.create_table(self.session, self.endpoint, self.table_schema)
 
+    def exists_table(self) -> bool:
+        return DynamoDBAdapter.exists_table(self.session, self.endpoint, self.table_schema.table_name)
+
     def delete_table(self):
         return DynamoDBAdapter.delete_table(self.session, self.endpoint, self.table_schema)
+
+    def delete_if_exists_table(self):
+        if self.exists_table():
+            self.delete_table()
+
+    def ensure_table(self):
+        if not self.exists_table():
+            self.create_table()
 
     def put_item(self, item: DataclassInstance):
         return DynamoDBAdapter.put_item(self.session, self.endpoint, self.table_schema, item)
