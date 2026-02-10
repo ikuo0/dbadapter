@@ -1,36 +1,12 @@
-import pytest
-import os
 from dataclasses import asdict, dataclass, field
-from typing import Any, Dict, Type, Union
-
-from src.sqlite_adapter.sqlite_adapter import (SQLiteAdapter, SQLiteConfig,
-                                               SQLiteTableSchema)
 from src.sqlite_adapter.sqlite_schema_validation import (BlobOptions,
                                                          BoolOptions,
-                                                         FieldType,
                                                          IntegerOptions,
                                                          RealOptions,
                                                          TextOptions,
                                                          validation_meta,
                                                          validation,
                                                          dump_errors)
-
-
-# @dataclass
-# class ValidationTestClass:
-#     id: str = field(
-#         metadata=validation_meta(TextOptions(pk=True, max_length=128))
-#     )
-#     data: bytes = field(
-#         metadata=validation_meta(BlobOptions(max_bytes=2048))
-#     )
-#     count: int = field(
-#         metadata=validation_meta(IntegerOptions())
-#     )
-#     ratio: float = field(
-#         metadata=validation_meta(RealOptions())
-#     )
-#     flag: bool = field(metadata=validation_meta(BoolOptions()))
 
 
 """
